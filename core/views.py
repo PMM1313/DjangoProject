@@ -1237,7 +1237,7 @@ def save_league_from_api(request):
         country.save()
 
     # 2. Prepare Season Data
-    today = date.today()
+    today = timezone.localdate()
     start_str = current_season.get('start')
     end_str = current_season.get('end')
     start_date = datetime.strptime(start_str, "%Y-%m-%d").date()

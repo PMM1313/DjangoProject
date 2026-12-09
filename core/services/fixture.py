@@ -266,9 +266,12 @@ class FixtureService:
             # print(f"step 2-1")
 
             # League tracked → auto-import teams for new team that are not in DB, but league is tracked
-            # and check if the round is regular season round, so not add teams that play in Promotion
-            # for upper league and are actually in lower league, but API provides upper league ID
-            if is_league_tracked and item['league']['round'].startswith("Regular Season"):
+            # and check if the round is regular season round, so not add teams that play in Promotion (not working)
+            # for upper league and are actually in lower league, but API provides upper league ID     (not working)
+            # this is removed because in South America they have different names for the rounds
+            # and item['league']['round'].startswith("Regular Season"):
+            # upper row was for Promotion matches logic, now teams in promotion will be added to DB
+            if is_league_tracked:
                 # Define a list of team data to check
                 teams_to_check = [
                     (h_id, h_name, is_h_tracked),
