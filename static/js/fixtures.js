@@ -42,6 +42,13 @@ document.body.addEventListener("showToast", function(evt) {
 
 // Catch system-level errors (404, 500, or Network Failure)
 document.body.addEventListener('htmx:responseError', function(evt) {
+
+    // Ignore errors already handled by Django's showToast
+    // so won't get 2 toast
+    if (evt.detail.xhr.getResponseHeader('HX-Trigger')) {
+        return;
+    }
+
     const container = document.getElementById('toast-container');
     if (!container) return;
 

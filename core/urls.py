@@ -26,6 +26,7 @@ urlpatterns = [
     path('fixture/delete/<int:fixture_id>/', views.delete_fixture, name='delete_fixture'),
     path('fixture/play/<int:fixture_id>/', views.play_match, name='play_match'),
     path('fixture/resolve-match/<int:fixture_id>/', views.resolve_match_view, name='resolve_match'),
+    path('fixture/resolve-all/', views.resolve_all_fixtures_view, name='resolve_all'),
     path('fixture/settle/<int:fixture_id>/', views.settle_fixture_manual, name='settle_fixture_manual'),
     path('fixture/confirm-settle/<str:fixture_id>/', views.confirm_manual_settle, name='confirm_manual_settle'),
     path('fixture/result-and-status/', views.results_and_statuses_view, name='fetch_scores_and_statuses'),

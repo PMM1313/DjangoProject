@@ -8,7 +8,7 @@ from django.db import transaction, IntegrityError
 from datetime import datetime, timedelta, date
 from django.core.exceptions import ObjectDoesNotExist
 
-from django.db.models import F, Min, Max, Sum, DecimalField
+from django.db.models import F, Min, Max, Sum, DecimalField, QuerySet
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -180,8 +180,8 @@ class FixtureService:
                 # Save country_obj on the league dictionary
                 item["country_db_object"] = country_obj
 
-            # 2 ADD TO MAPPING
-            # --- STEP 2: Create Mapping (Only if not already mapped) ---
+            # 2 ADD TO MAPPING - Country and League  (all of them)
+            # --- STEP 2: Create country Mapping (Only if not already mapped) ---
             if raw_country_name not in country_mappings:
                 mapping = create_mapping(
                     external_name=raw_country_name,
@@ -191,6 +191,19 @@ class FixtureService:
                 # Mark as mapped so subsequent loop iterations don't re-run DB update
                 country_mappings[raw_country_name] = country_obj.id
                 print(f"Country created in Mappings {raw_country_name}")
+
+            # MAP LEAGUE IF NOT MAPPED
+            external_league_name = item['league'].get("name")
+            if (external_league_name, country_obj.id) not in league_mappings:
+                league_mappings[(external_league_name, country_obj.id)] = None
+
+                create_mapping(
+                    external_name= external_league_name,
+                    model_class=League,
+                    country_id=country_obj.id,
+                )
+
+                print(f'League: {external_league_name}, Country: {country_obj.name} added to Mappings table !')
 
             # 3 CHECK FOR FLAG
             # check for country flag if not download it
@@ -210,10 +223,11 @@ class FixtureService:
                 processed_country_flags.add(country_obj.id)
 
             # print(f"step 1")
-            # Skip if neither team is in our "Main" tracked table, and leagues is not used too
+            # Skip current fixture if neither team is in our "Main" tracked table, and leagues is not used too
             if not is_h_tracked and not is_a_tracked and not is_league_tracked:
                 # print(f"step 1-2")
 
+                # Clean up of fixtures that won`t be played (home/away league not tracked)
                 # 1. Check the local memory set FIRST
                 if (h_id, a_id, league_id) in existing_fixtures:
                     # Delete fixture in db if teams and league are not tracked
@@ -236,6 +250,23 @@ class FixtureService:
                 print(f"League: {league_obj.name}, Country: {league_obj.country} added to DB")
                 # check for logo and download it if not
 
+
+            # If league object is created in DB, map to object in mapping table
+            league_mappings[(external_league_name, country_obj.id)] = league_id
+
+            mapping = ExternalMapping.objects.filter(
+                external_name=external_league_name,
+                country=country_obj,
+                object_id__isnull=True
+            ).first()
+
+            if mapping and league_obj:
+                mapping.internal_object = league_obj
+                mapping.save(update_fields=["content_type", "object_id"])
+
+            print(f"External League mapping mapped to internal DB object: "
+                  f"{external_league_name} to internal DB object: {league_obj}")
+
             # print(f"step 1-6")
             # check for league logo already processed/downloaded, if not download it
             if league_obj.id not in processed_league_logos:
@@ -248,20 +279,7 @@ class FixtureService:
                 # Mark it as processed so subsequent iterations skip the DB lookups/downloads
                 processed_league_logos.add(league_obj.id)
 
-            # MAP LEAGUE IF NOT MAPPED
-            if (league_obj.name, country_obj.id) not in league_mappings:
-                league_mappings[(league_obj.name, country_obj.id)] = league_obj.id
 
-                content_type = ContentType.objects.get_for_model(League)
-
-                ExternalMapping.objects.create(
-                    external_name=league_obj.name,
-                    country_id=country_obj.id,
-                    content_type=content_type,
-                    object_id=league_obj.id
-                )
-
-                print(f'League: {league_obj.name}, Country: {country_obj.name} added to Mappings table !')
 
             # print(f"step 2-1")
 
@@ -656,7 +674,7 @@ class FixtureService:
 
     @staticmethod
     @transaction.atomic
-    def resolve_fixture(fixture_id):
+    def resolve_fixture(fixture_id: int):
         try:
             # 1. LOCK the fixture row so no other process can resolve it simultaneously
             fixture: Fixture = Fixture.objects.select_for_update().get(fixture_id=fixture_id)
@@ -848,6 +866,26 @@ class FixtureService:
             print(f"Error resolving fixture {fixture_id}: {e}")
             # Re-raise so @transaction.atomic automatically rolls back all DB changes
             raise
+
+    @staticmethod
+    @transaction.atomic
+    def resolve_fixtures_in_bulk():
+        """Resolves all resolvable fixtures
+        1. Checks for Match status == 'Match Finished'"""
+
+        # take all fixtures with match status 'Match Finished'
+        finished_fixtures: QuerySet[Fixture] = Fixture.objects.filter(status="Match Finished")
+
+        # iterate tru every one and solve them
+        for fixture in finished_fixtures:
+
+            if fixture.can_be_resolved:
+
+                FixtureService.resolve_fixture(fixture.fixture_id)
+
+
+
+
 
     @staticmethod
     def resolve_fixture_canceled(fixture_id):

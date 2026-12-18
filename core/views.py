@@ -542,7 +542,7 @@ def play_match(request, fixture_id):
 
 @login_required
 @require_POST
-def resolve_match_view(request, fixture_id):
+def resolve_match_view(request, fixture_id: int):
     try:
         # Execute business logic
         FixtureService.resolve_fixture(fixture_id)
@@ -558,6 +558,34 @@ def resolve_match_view(request, fixture_id):
     except Exception:
         # Catch unexpected server errors
         return HttpResponse("An error occurred while resolving the match.", status=500)
+
+
+@login_required
+@require_POST
+def resolve_all_fixtures_view(request):
+
+    try:
+        FixtureService.resolve_fixtures_in_bulk()
+        message = "All finished fixtures have been resolved successfully!"
+        level = "success"
+        status_code = 200
+        extra_triggers = {
+            "refreshFixtures": None
+        }
+    except Exception as e:
+        message = "Something went wrong ..."
+        level = "error"
+        status_code = 500
+        extra_triggers = {}
+        # print(e)
+
+
+    return toast_response(
+        message=message,
+        level=level,
+        status_code=status_code,
+        extra_triggers=extra_triggers
+    )
 
 
 @login_required
@@ -784,25 +812,36 @@ def update_recovery_amount_manual_plus(request):
     return render(request, "partials/_distribution_row.html", {"item": recovery})
 
 
-def toast_response(message, level="success", status_code=200, data=None):
+def toast_response(message, level="success", status_code=200, data=None, extra_triggers=None):
     """
     Helper to return a JsonResponse with HTMX toast triggers.
+
     Message: string
     Levels: 'success', 'error', 'info', 'warning'
-    Data: for Alpine (for now used in for distribution entries)
+    Data: for Alpine (used in distribution entries)
+    Extra_triggers: additional HTMX events to trigger.
     """
-    payload = {"message": message, "status": level}
-    if data is not None:
-        payload["new_data"] = data  # This is what initData(data) will receive
 
-    response = JsonResponse(payload, status=status_code)
-    response["HX-Trigger"] = json.dumps({
+    payload = {"message": message, "status": level}
+
+    if data is not None:
+        payload["new_data"] = data
+
+    triggers = {
         "showToast": {
             "text": message,
             "level": level,
             "new_data": data
         }
-    })
+    }
+
+    # Add additional HTMX triggers
+    if extra_triggers:
+        triggers.update(extra_triggers)
+
+    response = JsonResponse(payload, status=status_code)
+    response["HX-Trigger"] = json.dumps(triggers)
+
     return response
 
 

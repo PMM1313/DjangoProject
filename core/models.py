@@ -143,19 +143,23 @@ class Fixture(models.Model):
 
     sources = models.JSONField(default=dict, blank=True)
 
+
+
     class Meta:
         # This ensures that whenever you query Fixtures,
         # they are automatically sorted by date and time.
         ordering = ['date']
 
     @property
-    def is_draw(self):
+    def is_draw(self) -> bool:
 
-        if self.home_score is None or self.away_score is None:
+        home: int | None = self.home_score
+        away: int | None = self.away_score
 
+        if home is None or away is None:
             return False
 
-        return self.home_score == self.away_score
+        return home == away
 
     @property
     def total_fixture_bet(self):
@@ -172,6 +176,12 @@ class Fixture(models.Model):
 
     @property
     def can_be_resolved(self):
+        """return True if all are True:
+        self.is_played and
+        self.status == 'Match Finished' and
+        self.home_score is not None and
+        self.away_score is not None"""
+
         # 1. Check if the match is played
         # 2. Check the status string
         # 3. Ensure scores are not None (NULL in DB)
@@ -477,6 +487,12 @@ class RecoverFixture(models.Model):
 
 class ExternalMapping(models.Model):
     # 1. The External Data
+    provider = models.CharField(
+        max_length=50,
+        help_text="Bookmaker or API name",
+        default="api-sports"
+    )
+
     external_name = models.CharField(
         max_length=100,
         help_text="The name exactly as it comes from the API"
@@ -493,15 +509,43 @@ class ExternalMapping(models.Model):
     # 2. The Generic Link to your internal models
     # This allows this row to point to a Team, a League, OR a Country
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
-    object_id = models.PositiveIntegerField()
+
+    object_id = models.PositiveIntegerField(null=True, blank=True)   # blank so later object can be hooked
+
+    # this returns None if 'content_type', 'object_id' are null (object don't exist in internal DB)
     internal_object = GenericForeignKey('content_type', 'object_id')
+
+    # bookmaker name for the object
+    bet365_name = models.CharField(max_length=100, default='not set')
 
     # 3. Metadata
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         # Prevents duplicate mappings for the same external name within the same model type
-        unique_together = ('external_name', 'content_type', 'country')
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'provider',
+                    'external_name',
+                    'content_type',
+                    'country'
+                ],
+                name='unique_external_mapping'
+            )
+        ]
+
+        indexes = [
+            models.Index(
+                fields=['provider', 'content_type', 'external_name', 'country'],
+                name='mapping_lookup_idx'
+            ),
+            models.Index(
+                fields=['content_type', 'object_id'],
+                name='mapping_object_idx'
+            )
+        ]
+
 
     def __str__(self):
         country_str = f" ({self.country.name})" if self.country else "Unknown"
@@ -516,7 +560,7 @@ class ExternalMapping(models.Model):
         )
 
     @staticmethod
-    def get_league_mappings() -> Dict[Tuple[str, Optional[int]], int]:
+    def get_league_mappings() -> Dict[Tuple[str, Optional[int]], Optional[int]]:
         queryset = ExternalMapping.objects.filter(
             content_type=ContentType.objects.get_for_model(League)
         ).values_list('external_name', 'country_id', 'object_id')

@@ -239,7 +239,26 @@
 
             </div>
 
-            <div style="min-width: 300px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid #ddd; border-radius: 8px; background: #fff; padding: 0px;">
+            <div style="min-width: 300px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                background: #fff;
+                gap: 1rem;
+                padding: 0px;">
+
+                <button
+                    type="button"
+                    hx-post="{% url 'resolve_all' %}"
+                    hx-swap="none"
+                    class="btn btn-warning"
+                    hx-confirm="Are you sure you want to resolve all finished fixtures?"
+                >
+                    Resolve All Finished Fixtures
+                </button>
 
                 <button class="btn-db-sync"
                         data-hx-get="{% url 'fixtures_partial' %}"
@@ -251,6 +270,7 @@
                 </button>
 
             </div>
+
         </div>
 
         <div hx-get="{% url 'get_distribution_partial' %}"
@@ -311,7 +331,11 @@
             </div>
         </div>
 
-        <div id="fixture-container" data-hx-get="{% url 'fixtures_partial' %}" data-hx-trigger="load">
+        <div id="fixture-container"
+             data-hx-get="{% url 'fixtures_partial' %}"
+             data-hx-trigger="load, refreshFixtures from:body"
+             data-hx-swap="innerHTML">
+
             <div style="text-align: center; padding: 40px;">
                 <div class="loader"></div> <p style="color: #666; margin-top: 10px;">Fetching latest fixtures...</p>
             </div>

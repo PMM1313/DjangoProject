@@ -4,26 +4,32 @@ from django.contrib.contenttypes.models import ContentType
 from ..models import ExternalMapping, Team, League, Country
 
 
-def create_mapping(external_name: str, model_class, object_id: int, country_id: Optional[int] = None):
+def create_mapping(
+    external_name: str,
+    model_class,
+    object_id: Optional[int] = None,
+    country_id: Optional[int] = None,
+    provider: Optional[str] = "api-sports"
+    ):
     """
-    Creates or updates a mapping for any model class (Team, League, Country, etc.)
+    Creates a mapping for any model class (Team, League, Country).
+    Existing mappings are preserved.
     """
+
     content_type = ContentType.objects.get_for_model(model_class)
 
-    # Pass country_id in the lookup args so unique_together works properly
-    mapping, created = ExternalMapping.objects.update_or_create(
+    mapping, created = ExternalMapping.objects.get_or_create(
+        provider=provider,
         external_name=external_name,
         content_type=content_type,
-        country_id=country_id,  # Will be None for Country, or an ID for League/Team
-        defaults={'object_id': object_id}
+        country_id=country_id,
+        defaults={
+            'object_id': object_id
+        }
     )
+
     return mapping
 
-    # Examples
-    # Pass the actual Model name (no quotes)
-    # create_mapping("Man Utd", Team, 33)
-    # create_mapping("EPL", League, 2)
-    # create_mapping("UK", Country, 1)
 
 
 def get_internal_object(
