@@ -11,7 +11,7 @@ from Server.settings import CONSTANCE_CONFIG
 
 
 class Country(models.Model):
-    name = models.CharField(max_length=30, unique=True)
+    name = models.CharField(max_length=40, unique=True)
     flag = models.FileField(upload_to='countries/flags/', null=True, blank=True)
 
     def __str__(self):
@@ -131,7 +131,7 @@ class Fixture(models.Model):
     country = models.ForeignKey(Country, on_delete=models.PROTECT)
     coefficient = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     is_played = models.BooleanField(default=False)
-    status = models.CharField(max_length=20, default="Not Started")
+    status = models.CharField(max_length=40, default="Not Started")
     date = models.DateTimeField()
     home_score = models.IntegerField(null=True, blank=True)
     away_score = models.IntegerField(null=True, blank=True)
@@ -310,7 +310,7 @@ class ArchivedFixture(models.Model):
     league_round = models.CharField(max_length=50, null=True, blank=True)
     country = models.ForeignKey(Country, on_delete=models.PROTECT, null=True, blank=True)
     season = models.PositiveIntegerField(null=True, blank=True)
-    status = models.CharField(max_length=20, null=True, blank=True)
+    status = models.CharField(max_length=40, null=True, blank=True)
     is_played = models.BooleanField(null=True, blank=True)
     sources = models.JSONField(default=dict, blank=True)
     archived_at = models.DateTimeField(auto_now_add=True)
@@ -571,7 +571,7 @@ class ExternalMapping(models.Model):
 class PendingImport(models.Model):
     # Helpful to know where/when it came from
     source = models.CharField(max_length=50, default="Chrome Extension")
-    scraped_from = models.CharField(max_length=30, default='Not provided')
+    scraped_from = models.CharField(max_length=40, default='Not provided')
     created_at = models.DateTimeField(auto_now_add=True)
 
     # Store the entire raw JSON payload here
