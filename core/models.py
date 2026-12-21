@@ -22,7 +22,7 @@ class League(models.Model):
     # If you try to delete a Country, PROTECT stops you if Leagues still exist
     id = models.PositiveIntegerField(primary_key=True)  # custom PK
     country = models.ForeignKey(Country, on_delete=models.PROTECT)
-    name = models.CharField(max_length=30)
+    name = models.CharField(max_length=50)
     regular_league = models.BooleanField(default=False)
     in_season = models.BooleanField(default=False)
     season_start = models.DateField(null=True, blank=True, default=None)
