@@ -7,11 +7,13 @@
     word-wrap: break-word;
 
     /* Sizing & Spacing */
+    position: relative;
+    overflow: hidden;
     width: 100%;
     min-width: 250px;
-    padding: 20px 20px; /* From your second block */
+    padding: 20px 20px 24px;
     margin-bottom: 10px;
-    border-radius: 6px; /* From your second block */
+    border-radius: 6px;
 
     /* Effects */
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
@@ -48,6 +50,29 @@
     align-items: flex-end;
     pointer-events: none; /* Allows you to click "through" the container if no toast is there */
     gap: 12px;
+}
+
+.toast-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+
+    width: 100%;
+    height: 3px;
+
+    background-color: rgba(255, 255, 255, 0.85);
+
+    transform-origin: left;
+    animation: toastProgress linear forwards;
+}
+
+@keyframes toastProgress {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
 }
 
 @keyframes toastSlideIn {

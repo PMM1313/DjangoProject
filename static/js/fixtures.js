@@ -31,13 +31,20 @@ document.body.addEventListener("showToast", function(evt) {
     toast.className = `toast-notification ${data.level}`;
     toast.innerText = data.text;
 
+    // Add progress bar
+    const progress = document.createElement('div');
+    progress.className = 'toast-progress';
+    progress.style.animationDuration = `${duration}ms`;
+
+    toast.appendChild(progress);
     container.appendChild(toast);
 
-    // Cleanup logic
+    // Remove toast when progress finishes
     setTimeout(() => {
         toast.style.opacity = '0';
+
         setTimeout(() => toast.remove(), 500);
-    }, 4000);
+    }, duration);
 });
 
 // Catch system-level errors (404, 500, or Network Failure)

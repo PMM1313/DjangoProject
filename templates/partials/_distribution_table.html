@@ -1,13 +1,14 @@
 <div id="distribution-table"
-     class="distribution"
-     x-data="{ modalOpen: false, selectedId: null, openModal(id) { this.selectedId = id; this.modalOpen = true; } }"
-     style="display: flex;
-     flex-direction: column;
-     border: 1px solid #ddd;
-     border-radius: 8px;
-     background: #fff;
-     margin-top: 20px;
-     padding: 0 15px;">
+    class="distribution"
+    x-data="{ modalOpen: false, selectedId: null, openModal(id) { this.selectedId = id; this.modalOpen = true; } }"
+    style="display: flex;
+    flex-direction: column;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    margin-top: 20px;
+    padding: 0 15px;
+    overflow-x: auto;">
 
     <div class="table-header" style="display: flex; background: #f8f9fa; padding: 12px 15px; font-weight: normal; font-size: 0.60rem; color: #4a5568; text-transform: uppercase;">
         <div style="flex: 2;">Team Name</div>
@@ -39,7 +40,7 @@
             <h3 style="margin-top: 0;">Add Manual Recovery</h3>
 
             <form hx-post="/update_recovery_amount_manual_plus/"
-                  hx-target="js:document.getElementById('recovery-row-' + document.getElementById('modal-item-id').value)"
+                  :hx-target="'#recovery-row-' + selectedId"
                   hx-swap="outerHTML"
                   @htmx:after-request="if($event.detail.successful) modalOpen = false;">
 

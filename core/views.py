@@ -797,21 +797,6 @@ def for_distribution_view(request):
         print(traceback.format_exc())
         return toast_response(f"Database error: {str(e)}", level="error", status_code=500)
 
-@login_required
-@require_POST
-def update_recovery_amount_manual_plus(request):
-    item_id = request.POST.get('item_id')
-    amount = float(request.POST.get('amount', 0))
-
-    # 1. Fetch and update the DB row
-    recovery = ForRecover.objects.get(id=item_id)
-    recovery.manual_plus += amount
-    recovery.save()
-
-    # 2. Return ONLY the single row template piece with the updated row object
-    return render(request, "partials/_distribution_row.html", {"item": recovery})
-
-
 def toast_response(message, level="success", status_code=200, data=None, extra_triggers=None):
     """
     Helper to return a JsonResponse with HTMX toast triggers.
@@ -840,6 +825,37 @@ def toast_response(message, level="success", status_code=200, data=None, extra_t
         triggers.update(extra_triggers)
 
     response = JsonResponse(payload, status=status_code)
+    response["HX-Trigger"] = json.dumps(triggers)
+
+    return response
+
+
+def render_toast_response(
+    request,
+    template,
+    context,
+    message,
+    level="success",
+    status_code=200,
+    extra_triggers=None
+    ):
+    response = render(
+        request,
+        template,
+        context,
+        status=status_code
+    )
+
+    triggers = {
+        "showToast": {
+            "text": message,
+            "level": level
+        }
+    }
+
+    if extra_triggers:
+        triggers.update(extra_triggers)
+
     response["HX-Trigger"] = json.dumps(triggers)
 
     return response
@@ -1382,7 +1398,6 @@ def update_recovery_amount(request):
 
                     # 3. Update the Parent totals
                     recovery_parent.plus_used_manual += amount_to_add
-                    recovery_parent.save()
 
                     TrackingValues.add_entry(amount_to_add, "PLUS_USED")
                     success_messages.append(f"Manual Recovery: {amount_to_add}")
@@ -1399,7 +1414,7 @@ def update_recovery_amount(request):
                     # Тук можеш да добавиш логика за обновяване на съответното поле в parent модела,
                     # ако имаш такова (например recovery_parent.gp_bets += gp_bets_to_add)
                     recovery_parent.gp_bets_recovered += gp_bets_to_add
-                    recovery_parent.save()
+
                     success_messages.append(f"GP Bets: {gp_bets_to_add}")
 
                 # Logic: Update status if fully recovered
@@ -1407,16 +1422,19 @@ def update_recovery_amount(request):
                     recovery_parent.is_recovered = True
                     recovery_parent.date_recovered = timezone.now()
 
+                recovery_parent.save()
 
 
             # 4. Return fresh data to update the UI table
-            # You should call your existing helper that formats ForRecover.objects.all()
-            updated_data = for_recover.get_recovery_data()
 
-            return toast_response(
-                f"Successfully added manual recovery of {amount_to_add}",
-                "success",
-                data=updated_data
+            message = "Successfully added: " + ", ".join(success_messages)
+
+            return render_toast_response(
+                request=request,
+                template="partials/_distribution_row.html",
+                context={"item": recovery_parent},
+                message=message,
+                level="success"
             )
 
         except Exception as e:
